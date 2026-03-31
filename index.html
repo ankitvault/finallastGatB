@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Mock Test Portal</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            text-align: center;
+        }
+
+        h1 {
+            margin-top: 40px;
+        }
+
+        .container {
+            margin-top: 50px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            color: #333;
+            padding: 25px;
+            border-radius: 12px;
+            width: 220px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+        }
+
+        .card:hover {
+            transform: scale(1.05);
+        }
+
+        .btn {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 10px 15px;
+            background: #2a5298;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+        }
+
+        .btn:hover {
+            background: #1e3c72;
+        }
+
+        footer {
+            margin-top: 60px;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>📘 Mock Test Dashboard</h1>
+    <p>Select a test and start practicing</p>
+
+    <div class="container">
+
+        <!-- Mock Test 1 -->
+        <div class="card">
+            <h3>Mock Test 1</h3>
+            <p>Basic Level Test</p>
+            <a href="mcq_test1.html" class="btn">Start Test</a>
+        </div>
+
+        <!-- Mock Test 2 -->
+        <div class="card">
+            <h3>Mock Test 2</h3>
+            <p>Intermediate Level</p>
+            <a href="mcq2.html" class="btn">Start Test</a>
+        </div>
+
+        <!-- Future tests add here -->
+        <!-- Example:
+        <div class="card">
+            <h3>Mock Test 3</h3>
+            <p>Advanced Level</p>
+            <a href="mcq3.html" class="btn">Start Test</a>
+        </div>
+        -->
+
+    </div>
+
+    <footer>
+        © 2026 Mock Test Platform
+    </footer>
+
+</body>
+</html>

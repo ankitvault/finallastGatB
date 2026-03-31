@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MCQ Test Engine</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #1a202c;
+    --muted: #64748b;
+    --accent: #2563eb;
+    --accent-light: #eff6ff;
+    --green: #16a34a;
+    --green-light: #f0fdf4;
+    --red: #dc2626;
+    --red-light: #fef2f2;
+    --amber: #d97706;
+    --amber-light: #fffbeb;
+    --purple: #7c3aed;
+    --purple-light: #f5f3ff;
+    --gray: #94a3b8;
+    --gray-light: #f8fafc;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.10);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* ===== WELCOME SCREEN ===== */
+  #welcome-screen {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 24px; background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 50%, #2563eb 100%);
+  }
+  .welcome-card {
+    background: white; border-radius: 20px; padding: 48px 40px;
+    max-width: 540px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    text-align: center;
+  }
+  .welcome-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--accent-light); color: var(--accent);
+    border-radius: 20px; padding: 6px 16px; font-size: 13px; font-weight: 500;
+    margin-bottom: 20px; border: 1px solid #bfdbfe;
+  }
+  .welcome-title { font-size: 30px; font-weight: 600; color: #0f172a; margin-bottom: 10px; line-height: 1.2; }
+  .welcome-sub { color: var(--muted); font-size: 15px; margin-bottom: 32px; line-height: 1.6; }
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 32px; }
+  .info-box {
+    background: var(--bg); border-radius: var(--radius-sm); padding: 14px 16px;
+    border: 1px solid var(--border); text-align: left;
+  }
+  .info-box .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 500; margin-bottom: 4px; }
+  .info-box .value { font-size: 20px; font-weight: 600; color: var(--text); font-family: 'DM Mono', monospace; }
+  .scheme-table { width: 100%; border-collapse: collapse; margin-bottom: 28px; font-size: 13px; text-align: left; }
+  .scheme-table th { background: var(--bg); padding: 8px 12px; font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--border); }
+  .scheme-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); }
+  .scheme-table tr:last-child td { border-bottom: none; font-weight: 600; }
+  .start-btn {
+    width: 100%; padding: 15px; background: var(--accent); color: white;
+    border: none; border-radius: var(--radius-sm); font-size: 16px; font-weight: 600;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: background 0.2s, transform 0.1s;
+    letter-spacing: 0.02em;
+  }
+  .start-btn:hover { background: #1d4ed8; }
+  .start-btn:active { transform: scale(0.98); }
+
+  /* ===== MAIN TEST LAYOUT ===== */
+  #test-screen { display: none; min-height: 100vh; flex-direction: column; }
+  .top-bar {
+    background: white; border-bottom: 1px solid var(--border);
+    padding: 0 20px; height: 56px; display: flex; align-items: center;
+    justify-content: space-between; position: sticky; top: 0; z-index: 100;
+    box-shadow: var(--shadow);
+  }
+  .top-bar-left { display: flex; align-items: center; gap: 12px; }
+  .section-pill {
+    display: flex; align-items: center; gap: 6px; background: var(--accent-light);
+    color: var(--accent); border-radius: 20px; padding: 5px 12px 5px 10px;
+    font-size: 13px; font-weight: 500; border: 1px solid #bfdbfe; cursor: pointer;
+    position: relative;
+  }
+  .section-pill select {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%;
+    font-size: 13px;
+  }
+  .timer-box {
+    display: flex; align-items: center; gap: 7px;
+    background: #f8fafc; border: 1px solid var(--border);
+    border-radius: 20px; padding: 5px 14px; font-family: 'DM Mono', monospace;
+    font-size: 14px; font-weight: 500; color: var(--text);
+  }
+  .timer-box svg { color: var(--muted); }
+  .grid-toggle-btn {
+    background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 7px 9px; cursor: pointer; display: flex; align-items: center;
+    transition: background 0.15s;
+  }
+  .grid-toggle-btn:hover { background: var(--border); }
+  .submit-top-btn {
+    background: #dc2626; color: white; border: none; border-radius: var(--radius-sm);
+    padding: 7px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; transition: background 0.2s;
+    display: none;
+  }
+  .submit-top-btn:hover { background: #b91c1c; }
+
+  /* ===== MAIN CONTENT SPLIT ===== */
+  .test-body { display: flex; flex: 1; }
+  .question-panel { flex: 1; padding: 20px; max-width: 100%; overflow-y: auto; }
+  .sidebar { width: 320px; flex-shrink: 0; background: white; border-left: 1px solid var(--border); overflow-y: auto; }
+
+  /* ===== QUESTION CARD ===== */
+  .question-card {
+    background: white; border-radius: var(--radius); border: 1px solid var(--border);
+    box-shadow: var(--shadow); margin-bottom: 16px; overflow: hidden;
+  }
+  .q-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; border-bottom: 1px solid var(--border); background: #fafafa;
+  }
+  .q-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .q-num-badge {
+    width: 26px; height: 26px; background: var(--accent); color: white;
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600;
+  }
+  .q-label { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .marks-badge {
+    padding: 3px 9px; border-radius: 12px; font-size: 12px; font-weight: 600;
+    font-family: 'DM Mono', monospace;
+  }
+  .marks-pos { background: var(--green-light); color: var(--green); }
+  .marks-neg { background: var(--red-light); color: var(--red); }
+  .type-badge { background: #f0fdf4; color: #15803d; padding: 3px 9px; border-radius: 12px; font-size: 11px; font-weight: 600; border: 1px solid #bbf7d0; }
+  .q-nav-arrows { display: flex; gap: 6px; }
+  .nav-arr {
+    width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border);
+    background: white; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-size: 13px; color: var(--muted); transition: all 0.15s;
+  }
+  .nav-arr:hover { background: var(--accent-light); color: var(--accent); border-color: #bfdbfe; }
+  .nav-arr:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .q-body { padding: 20px 16px; }
+  .q-text { font-size: 15px; line-height: 1.7; color: var(--text); margin-bottom: 20px; }
+
+  /* ===== OPTIONS ===== */
+  .options-list { display: flex; flex-direction: column; gap: 10px; }
+  .option-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 13px 16px; border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border); background: white;
+    cursor: pointer; transition: all 0.15s; user-select: none;
+  }
+  .option-item:hover { border-color: #93c5fd; background: var(--accent-light); }
+  .option-item.selected { border-color: var(--accent); background: var(--accent-light); }
+  .option-item.correct-show { border-color: var(--green); background: var(--green-light); }
+  .option-item.wrong-show { border-color: var(--red); background: var(--red-light); }
+  .option-checkbox {
+    width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px; transition: all 0.15s;
+    background: white;
+  }
+  .option-item.selected .option-checkbox { border-color: var(--accent); background: var(--accent); }
+  .option-item.correct-show .option-checkbox { border-color: var(--green); background: var(--green); }
+  .option-item.wrong-show .option-checkbox { border-color: var(--red); background: var(--red); }
+  .option-check-inner {
+    width: 8px; height: 8px; border-radius: 50%; background: white; display: none;
+  }
+  .option-item.selected .option-check-inner,
+  .option-item.correct-show .option-check-inner,
+  .option-item.wrong-show .option-check-inner { display: block; }
+  .option-letter {
+    font-size: 12px; font-weight: 700; color: var(--muted); min-width: 18px;
+    margin-top: 1px; font-family: 'DM Mono', monospace;
+  }
+  .option-item.selected .option-letter { color: var(--accent); }
+  .option-text { font-size: 14px; line-height: 1.5; color: var(--text); }
+
+  /* ===== BOTTOM ACTIONS ===== */
+  .action-bar {
+    background: white; border-top: 1px solid var(--border);
+    padding: 12px 20px; display: flex; justify-content: center; gap: 12px;
+    flex-wrap: wrap; position: sticky; bottom: 0;
+    box-shadow: 0 -2px 12px rgba(0,0,0,0.06);
+  }
+  .action-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 8px 16px; border-radius: var(--radius-sm); border: 1.5px solid var(--border);
+    background: white; cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s; min-width: 80px;
+  }
+  .action-btn svg { width: 20px; height: 20px; }
+  .action-btn span { font-size: 11px; font-weight: 500; color: var(--muted); }
+  .action-btn:hover { background: var(--bg); border-color: #94a3b8; }
+  .action-btn.mark-save-btn { border-color: var(--purple); }
+  .action-btn.mark-save-btn svg { color: var(--purple); }
+  .action-btn.mark-save-btn:hover { background: var(--purple-light); }
+  .action-btn.review-btn { border-color: var(--amber); }
+  .action-btn.review-btn svg { color: var(--amber); }
+  .action-btn.review-btn:hover { background: var(--amber-light); }
+  .action-btn.clear-btn svg { color: var(--red); }
+  .action-btn.clear-btn:hover { background: var(--red-light); border-color: var(--red); }
+  .action-btn.next-btn { border-color: var(--accent); }
+  .action-btn.next-btn svg { color: var(--accent); }
+  .action-btn.next-btn:hover { background: var(--accent-light); }
+  .submit-bar-btn {
+    padding: 10px 28px; background: #16a34a; color: white;
+    border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600;
+    cursor: pointer; font-family: 'DM Sans', sans-serif; transition: background 0.2s;
+  }
+  .submit-bar-btn:hover { background: #15803d; }
+
+  /* ===== SIDEBAR ===== */
+  .sidebar-inner { padding: 16px; }
+  .exam-status-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .exam-status-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .total-qs-badge { font-size: 12px; color: var(--muted); }
+  .stats-row { display: flex; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 6px; }
+  .stat-item { text-align: center; }
+  .stat-num {
+    font-size: 18px; font-weight: 700; font-family: 'DM Mono', monospace;
+    display: block; margin-bottom: 2px;
+  }
+  .stat-num.answered { color: var(--green); }
+  .stat-num.not-answered { color: var(--red); }
+  .stat-num.marked { color: var(--purple); }
+  .stat-num.mark-save { color: var(--purple); border: 2px solid var(--purple); border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; margin: 0 auto 2px; font-size: 14px; }
+  .stat-num.not-visited { color: var(--gray); }
+  .stat-label { font-size: 10px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+  .section-tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .sec-tab {
+    padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600;
+    cursor: pointer; border: none; font-family: 'DM Sans', sans-serif; transition: all 0.15s;
+    background: var(--bg); color: var(--muted);
+  }
+  .sec-tab.active { background: var(--accent); color: white; }
+  .sec-info { margin-bottom: 12px; }
+  .sec-info-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .sec-info-name { font-size: 13px; font-weight: 700; color: var(--accent); }
+  .sec-info-meta { font-size: 11px; color: var(--muted); }
+  .sec-stats-row { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .sec-stat { text-align: center; }
+  .sec-stat .num { font-size: 15px; font-weight: 700; font-family: 'DM Mono', monospace; }
+  .sec-stat .lbl { font-size: 10px; color: var(--muted); }
+  .palette-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 16px; }
+  .palette-btn {
+    aspect-ratio: 1; border-radius: 8px; border: 2px solid transparent;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; cursor: pointer; font-family: 'DM Mono', monospace;
+    transition: all 0.15s; position: relative;
+  }
+  .palette-btn.not-visited { background: #f1f5f9; color: #94a3b8; border-color: #e2e8f0; }
+  .palette-btn.answered { background: var(--green); color: white; }
+  .palette-btn.not-answered { background: var(--red); color: white; }
+  .palette-btn.marked { background: var(--purple); color: white; }
+  .palette-btn.mark-save { background: var(--purple); color: white; }
+  .palette-btn.mark-save::after { content: ''; position: absolute; bottom: 3px; right: 3px; width: 6px; height: 6px; background: #4ade80; border-radius: 50%; }
+  .palette-btn.current { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .notes-section { border-top: 1px solid var(--border); padding-top: 14px; margin-bottom: 14px; }
+  .notes-header { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; margin-bottom: 8px; color: var(--text); }
+  .legend-section { border-top: 1px solid var(--border); padding-top: 14px; }
+  .legend-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 10px; }
+  .legend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; }
+  .legend-dot { width: 28px; height: 28px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: white; flex-shrink: 0; }
+  .legend-dot.answered { background: var(--green); }
+  .legend-dot.not-answered { background: var(--red); }
+  .legend-dot.marked { background: var(--purple); }
+  .legend-dot.mark-save { background: var(--purple); position: relative; }
+  .legend-dot.mark-save::after { content: ''; position: absolute; bottom: 2px; right: 2px; width: 6px; height: 6px; background: #4ade80; border-radius: 50%; }
+  .legend-dot.not-visited { background: #f1f5f9; color: var(--gray); border: 1px solid var(--border); }
+  .legend-lbl { font-size: 11px; color: var(--muted); line-height: 1.3; }
+  .review-submit-btn {
+    width: 100%; padding: 13px; background: var(--accent); color: white;
+    border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    margin-top: 14px; transition: background 0.2s;
+  }
+  .review-submit-btn:hover { background: #1d4ed8; }
+
+  /* ===== RESULT SCREEN ===== */
+  #result-screen { display: none; min-height: 100vh; padding: 24px; background: var(--bg); }
+  .result-inner { max-width: 780px; margin: 0 auto; }
+  .result-header { text-align: center; margin-bottom: 28px; }
+  .result-title { font-size: 28px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+  .result-sub { color: var(--muted); font-size: 15px; }
+  .score-hero {
+    background: linear-gradient(135deg, #1d4ed8, #2563eb);
+    color: white; border-radius: 16px; padding: 32px; text-align: center;
+    margin-bottom: 20px; box-shadow: 0 8px 32px rgba(37,99,235,0.3);
+  }
+  .score-hero .score-val { font-size: 56px; font-weight: 700; font-family: 'DM Mono', monospace; line-height: 1; margin-bottom: 6px; }
+  .score-hero .score-out { font-size: 18px; opacity: 0.8; }
+  .result-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .res-stat-card {
+    background: white; border-radius: var(--radius-sm); padding: 16px 12px;
+    border: 1px solid var(--border); text-align: center; box-shadow: var(--shadow);
+  }
+  .res-stat-card .val { font-size: 26px; font-weight: 700; font-family: 'DM Mono', monospace; margin-bottom: 4px; }
+  .res-stat-card .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 500; }
+  .section-breakdown { background: white; border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; box-shadow: var(--shadow); margin-bottom: 20px; }
+  .breakdown-header { padding: 14px 16px; background: #fafafa; border-bottom: 1px solid var(--border); font-size: 14px; font-weight: 600; }
+  .breakdown-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .breakdown-table th { padding: 10px 14px; background: #f8fafc; font-weight: 500; color: var(--muted); text-align: left; border-bottom: 1px solid var(--border); }
+  .breakdown-table td { padding: 11px 14px; border-bottom: 1px solid var(--border); }
+  .breakdown-table tr:last-child td { font-weight: 600; background: #f8fafc; border-bottom: none; }
+  .qa-review { background: white; border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; box-shadow: var(--shadow); }
+  .qa-review-header { padding: 14px 16px; background: #fafafa; border-bottom: 1px solid var(--border); font-size: 14px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  .qa-review-body { padding: 0; }
+  .qa-item { padding: 16px; border-bottom: 1px solid var(--border); }
+  .qa-item:last-child { border-bottom: none; }
+  .qa-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .qa-status-badge { padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+  .qa-status-badge.correct { background: var(--green-light); color: var(--green); }
+  .qa-status-badge.wrong { background: var(--red-light); color: var(--red); }
+  .qa-status-badge.skipped { background: #f1f5f9; color: var(--gray); }
+  .qa-marks { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 600; }
+  .qa-question { font-size: 14px; color: var(--text); margin-bottom: 8px; line-height: 1.5; }
+  .qa-ans { font-size: 13px; color: var(--muted); }
+  .qa-ans strong { font-weight: 600; }
+  .retry-btn {
+    display: block; margin: 24px auto 0; padding: 12px 36px;
+    background: var(--accent); color: white; border: none; border-radius: var(--radius-sm);
+    font-size: 15px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: background 0.2s;
+  }
+  .retry-btn:hover { background: #1d4ed8; }
+
+  /* ===== MOBILE SIDEBAR OVERLAY ===== */
+  .sidebar-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+    z-index: 200;
+  }
+  .sidebar-overlay.open { display: block; }
+  @media (max-width: 768px) {
+    .sidebar {
+      position: fixed; right: 0; top: 0; height: 100vh; z-index: 201;
+      transform: translateX(100%); transition: transform 0.3s ease;
+      width: min(320px, 90vw);
+    }
+    .sidebar.open { transform: translateX(0); }
+    .submit-top-btn { display: flex !important; }
+    .question-panel { padding: 12px; }
+    .action-bar { padding: 8px 12px; gap: 8px; }
+    .action-btn { min-width: 60px; padding: 7px 10px; }
+    .result-stats { grid-template-columns: repeat(2, 1fr); }
+    .welcome-card { padding: 32px 24px; }
+    .info-grid { grid-template-columns: 1fr 1fr; }
+    .score-hero .score-val { font-size: 42px; }
+  }
+  @media (max-width: 480px) {
+    .action-btn span { display: none; }
+    .action-btn { min-width: 44px; padding: 8px; }
+    .top-bar { padding: 0 12px; }
+  }
+
+  /* ===== MODAL ===== */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+    z-index: 500; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: white; border-radius: 16px; padding: 32px 28px;
+    max-width: 420px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+  }
+  .modal-title { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+  .modal-sub { color: var(--muted); font-size: 14px; margin-bottom: 20px; line-height: 1.6; }
+  .modal-stats { display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+  .modal-stat { text-align: center; flex: 1; }
+  .modal-stat .v { font-size: 22px; font-weight: 700; font-family: 'DM Mono', monospace; }
+  .modal-stat .l { font-size: 11px; color: var(--muted); }
+  .modal-btns { display: flex; gap: 10px; }
+  .modal-cancel { flex: 1; padding: 11px; border: 1.5px solid var(--border); background: white; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+  .modal-confirm { flex: 1; padding: 11px; background: #16a34a; color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: background 0.2s; }
+  .modal-confirm:hover { background: #15803d; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     EDIT YOUR QUESTIONS HERE — Change question, options, correct index (0-based)
+     sections: define marking scheme. from/to = question range (1-indexed)
+     correct: marks for correct, wrong: negative marks, skip: marks for skip
+============================================================ -->
+<script>
+const SECTIONS = [
+  { name: "Section A", from: 1, to: 5,  correct: 1,  wrong: -0.33, skip: 0 },
+  { name: "Section B", from: 6, to: 10, correct: 3,  wrong: -1,    skip: 0 }
+];
+
+const QUESTIONS = [
+  // ── Section A (Q1–Q5) ──
+  {
+    section: "Section A",
+    question: "Assertion (A): Bacteriophages are obligate intracellular parasites that must infect a host cell to replicate.\nReason (R): Phages lack the metabolic machinery and ribosomes necessary for protein synthesis.",
+    options: [
+      "Both A and R are TRUE, R is CORRECT explanation of A",
+      "Both A and R are TRUE, but R is NOT the correct explanation of A",
+      "A is TRUE but R is FALSE",
+      "A is FALSE but R is TRUE"
+    ],
+    correct: 0
+  },
+  {
+    section: "Section A",
+    question: "Which of the following best describes the Central Dogma of Molecular Biology?",
+    options: [
+      "Protein → RNA → DNA",
+      "DNA → RNA → Protein",
+      "RNA → DNA → Protein",
+      "DNA → Protein → RNA"
+    ],
+    correct: 1
+  },
+  {
+    section: "Section A",
+    question: "The powerhouse of the cell is the:",
+    options: [
+      "Nucleus",
+      "Golgi apparatus",
+      "Mitochondria",
+      "Endoplasmic reticulum"
+    ],
+    correct: 2
+  },
+  {
+    section: "Section A",
+    question: "Which enzyme is responsible for unwinding the DNA double helix during replication?",
+    options: [
+      "DNA Polymerase",
+      "RNA Polymerase",
+      "Helicase",
+      "Ligase"
+    ],
+    correct: 2
+  },
+  {
+    section: "Section A",
+    question: "What is the complementary base pair for Adenine in DNA?",
+    options: [
+      "Uracil",
+      "Cytosine",
+      "Guanine",
+      "Thymine"
+    ],
+    correct: 3
+  },
+
+  // ── Section B (Q6–Q10) ──
+  {
+    section: "Section B",
+    question: "Which programming paradigm treats computation as the evaluation of mathematical functions and avoids changing state?",
+    options: [
+      "Object-Oriented Programming",
+      "Imperative Programming",
+      "Functional Programming",
+      "Procedural Programming"
+    ],
+    correct: 2
+  },
+  {
+    section: "Section B",
+    question: "In Big-O notation, what is the time complexity of binary search on a sorted array?",
+    options: [
+      "O(n)",
+      "O(n²)",
+      "O(log n)",
+      "O(1)"
+    ],
+    correct: 2
+  },
+  {
+    section: "Section B",
+    question: "What does SQL stand for?",
+    options: [
+      "Structured Question Language",
+      "Sequential Query Language",
+      "Simple Query Logic",
+      "Structured Query Language"
+    ],
+    correct: 3
+  },
+  {
+    section: "Section B",
+    question: "Which data structure operates on a Last-In-First-Out (LIFO) principle?",
+    options: [
+      "Queue",
+      "Stack",
+      "Linked List",
+      "Binary Tree"
+    ],
+    correct: 1
+  },
+  {
+    section: "Section B",
+    question: "In machine learning, which technique is used to prevent overfitting by adding a penalty to the loss function?",
+    options: [
+      "Gradient Descent",
+      "Backpropagation",
+      "Regularization",
+      "Normalization"
+    ],
+    correct: 2
+  }
+];
+// ============================================================
+// DO NOT EDIT BELOW THIS LINE
+// ============================================================
+
+// State
+let currentQ = 0;
+let answers = new Array(QUESTIONS.length).fill(null);
+let statuses = new Array(QUESTIONS.length).fill('not-visited');
+let timerInterval = null;
+let startTime = null;
+let activeSidebarSection = 0;
+let sidebarOpen = false;
+
+const SECTION_INFO = buildSectionInfo();
+function buildSectionInfo() {
+  return SECTIONS.map(s => ({ ...s }));
+}
+
+function getSectionForQ(idx) {
+  const q1 = idx + 1;
+  return SECTIONS.find(s => q1 >= s.from && q1 <= s.to) || { correct: 1, wrong: -0.33, skip: 0, name: "Default" };
+}
+
+function getSectionIndex(idx) {
+  const q1 = idx + 1;
+  return SECTIONS.findIndex(s => q1 >= s.from && q1 <= s.to);
+}
+
+// ===== DOM REFS =====
+const welcomeScreen = document.getElementById('welcome-screen');
+const testScreen = document.getElementById('test-screen');
+const resultScreen = document.getElementById('result-screen');
+
+function startTest() {
+  welcomeScreen.style.display = 'none';
+  testScreen.style.display = 'flex';
+  statuses[0] = 'not-answered';
+  startTime = Date.now();
+  startTimer();
+  renderAll();
+}
+
+function startTimer() {
+  timerInterval = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+    const h = Math.floor(elapsed / 3600).toString().padStart(2,'0');
+    const m = Math.floor((elapsed % 3600) / 60).toString().padStart(2,'0');
+    const s = (elapsed % 60).toString().padStart(2,'0');
+    document.getElementById('timer').textContent = `${h}:${m}:${s}`;
+  }, 1000);
+}
+
+function goToQuestion(idx) {
+  currentQ = idx;
+  if (statuses[idx] === 'not-visited') statuses[idx] = 'not-answered';
+  // Update sidebar section tab
+  const si = getSectionIndex(idx);
+  if (si >= 0) activeSidebarSection = si;
+  if (sidebarOpen) closeSidebar();
+  renderAll();
+}
+
+function selectOption(optIdx) {
+  answers[currentQ] = optIdx;
+  if (statuses[currentQ] !== 'marked' && statuses[currentQ] !== 'mark-save') {
+    statuses[currentQ] = 'answered';
+  } else {
+    statuses[currentQ] = 'mark-save';
+  }
+  renderQuestion();
+  renderPalette();
+  renderSidebarStats();
+}
+
+function markAndSave() {
+  if (answers[currentQ] !== null) statuses[currentQ] = 'mark-save';
+  else statuses[currentQ] = 'marked';
+  renderPalette();
+  renderSidebarStats();
+  if (currentQ < QUESTIONS.length - 1) goToQuestion(currentQ + 1);
+}
+
+function markForReview() {
+  if (answers[currentQ] !== null) statuses[currentQ] = 'mark-save';
+  else statuses[currentQ] = 'marked';
+  renderPalette();
+  renderSidebarStats();
+}
+
+function clearResponse() {
+  answers[currentQ] = null;
+  if (statuses[currentQ] === 'mark-save') statuses[currentQ] = 'marked';
+  else statuses[currentQ] = 'not-answered';
+  renderQuestion();
+  renderPalette();
+  renderSidebarStats();
+}
+
+function saveAndNext() {
+  if (answers[currentQ] !== null && statuses[currentQ] !== 'marked' && statuses[currentQ] !== 'mark-save') {
+    statuses[currentQ] = 'answered';
+  }
+  if (currentQ < QUESTIONS.length - 1) goToQuestion(currentQ + 1);
+}
+
+function toggleSidebar() {
+  sidebarOpen = !sidebarOpen;
+  document.getElementById('sidebar').classList.toggle('open', sidebarOpen);
+  document.getElementById('sidebar-overlay').classList.toggle('open', sidebarOpen);
+}
+
+function closeSidebar() {
+  sidebarOpen = false;
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebar-overlay').classList.remove('open');
+}
+
+function openSubmitModal() {
+  const answered = statuses.filter(s => s === 'answered').length;
+  const markedAns = statuses.filter(s => s === 'mark-save').length;
+  const notAns = statuses.filter(s => s === 'not-answered').length;
+  const notVis = statuses.filter(s => s === 'not-visited').length;
+  document.getElementById('modal-answered').textContent = answered + markedAns;
+  document.getElementById('modal-unanswered').textContent = notAns + notVis;
+  document.getElementById('modal-marked').textContent = statuses.filter(s => s === 'marked').length;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+function submitTest() {
+  clearInterval(timerInterval);
+  closeModal();
+  showResult();
+}
+
+// ===== RENDER =====
+function renderAll() {
+  renderTopBar();
+  renderQuestion();
+  renderSidebarStats();
+  renderSectionTabs();
+  renderPalette();
+}
+
+function renderTopBar() {
+  const sec = getSectionForQ(currentQ);
+  document.getElementById('section-label').textContent = QUESTIONS[currentQ].section;
+}
+
+function renderQuestion() {
+  const q = QUESTIONS[currentQ];
+  const sec = getSectionForQ(currentQ);
+  document.getElementById('q-num').textContent = currentQ + 1;
+  document.getElementById('q-label').textContent = `Q. ${currentQ + 1}/${QUESTIONS.length}`;
+  document.getElementById('q-marks-pos').textContent = `+${sec.correct}`;
+  document.getElementById('q-marks-neg').textContent = `${sec.wrong}`;
+  document.getElementById('q-text').textContent = q.question;
+  document.getElementById('prev-btn').disabled = currentQ === 0;
+
+  const optList = document.getElementById('options-list');
+  optList.innerHTML = '';
+  const letters = ['1','2','3','4'];
+  q.options.forEach((opt, i) => {
+    const isSelected = answers[currentQ] === i;
+    const div = document.createElement('div');
+    div.className = 'option-item' + (isSelected ? ' selected' : '');
+    div.onclick = () => selectOption(i);
+    div.innerHTML = `
+      <div class="option-checkbox"><div class="option-check-inner"></div></div>
+      <span class="option-letter">${letters[i]}</span>
+      <span class="option-text">${opt}</span>
+    `;
+    optList.appendChild(div);
+  });
+}
+
+function renderSidebarStats() {
+  const answered = statuses.filter(s => s === 'answered').length;
+  const notAnswered = statuses.filter(s => s === 'not-answered').length;
+  const marked = statuses.filter(s => s === 'marked').length;
+  const markSave = statuses.filter(s => s === 'mark-save').length;
+  const notVisited = statuses.filter(s => s === 'not-visited').length;
+  document.getElementById('stat-answered').textContent = answered.toString().padStart(2,'0');
+  document.getElementById('stat-not-answered').textContent = notAnswered.toString().padStart(2,'0');
+  document.getElementById('stat-marked').textContent = marked.toString().padStart(2,'0');
+  document.getElementById('stat-mark-save').textContent = markSave.toString().padStart(2,'0');
+  document.getElementById('stat-not-visited').textContent = notVisited.toString().padStart(2,'0');
+
+  // Per-section stats
+  const si = activeSidebarSection;
+  const s = SECTIONS[si];
+  if (!s) return;
+  const fromIdx = s.from - 1; const toIdx = s.to - 1;
+  let sa=0,sna=0,sm=0,sms=0,snv=0;
+  for(let i=fromIdx;i<=toIdx;i++){
+    if(statuses[i]==='answered') sa++;
+    else if(statuses[i]==='not-answered') sna++;
+    else if(statuses[i]==='marked') sm++;
+    else if(statuses[i]==='mark-save') sms++;
+    else snv++;
+  }
+  document.getElementById('sec-stat-answered').textContent = sa.toString().padStart(2,'0');
+  document.getElementById('sec-stat-not-answered').textContent = sna.toString().padStart(2,'0');
+  document.getElementById('sec-stat-marked').textContent = sm.toString().padStart(2,'0');
+  document.getElementById('sec-stat-ms').textContent = sms.toString().padStart(2,'0');
+  document.getElementById('sec-stat-nv').textContent = snv.toString().padStart(2,'0');
+  document.getElementById('sec-name-label').textContent = s.name.toUpperCase();
+  document.getElementById('sec-total-label').textContent = `Total Questions: ${s.to - s.from + 1}`;
+  document.getElementById('sec-max-label').textContent = `Max Attempt: ${s.to - s.from + 1}`;
+}
+
+function renderSectionTabs() {
+  const tabs = document.getElementById('section-tabs');
+  tabs.innerHTML = '';
+  SECTIONS.forEach((s, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'sec-tab' + (i === activeSidebarSection ? ' active' : '');
+    btn.textContent = s.name.replace('Section ','');
+    btn.onclick = () => { activeSidebarSection = i; renderSectionTabs(); renderPalette(); renderSidebarStats(); };
+    tabs.appendChild(btn);
+  });
+}
+
+function renderPalette() {
+  const grid = document.getElementById('palette-grid');
+  grid.innerHTML = '';
+  const s = SECTIONS[activeSidebarSection];
+  if (!s) return;
+  for (let i = s.from - 1; i <= s.to - 1; i++) {
+    const btn = document.createElement('button');
+    btn.className = `palette-btn ${statuses[i]}${i === currentQ ? ' current' : ''}`;
+    btn.textContent = i + 1;
+    btn.onclick = () => goToQuestion(i);
+    grid.appendChild(btn);
+  }
+}
+
+// ===== RESULTS =====
+function showResult() {
+  testScreen.style.display = 'none';
+  resultScreen.style.display = 'block';
+
+  let totalMarks = 0;
+  let totalCorrect = 0;
+  let totalWrong = 0;
+  let totalSkipped = 0;
+  const timeElapsed = Math.floor((Date.now() - startTime) / 1000);
+  const h = Math.floor(timeElapsed/3600), m = Math.floor((timeElapsed%3600)/60), sc = timeElapsed%60;
+
+  const sectionMarks = SECTIONS.map(() => ({ correct:0, wrong:0, skipped:0, marks:0, maxMarks:0 }));
+
+  QUESTIONS.forEach((q, i) => {
+    const sec = getSectionForQ(i);
+    const si = getSectionIndex(i);
+    const sm = sectionMarks[si >= 0 ? si : 0];
+    const maxForQ = sec.correct;
+    sm.maxMarks += maxForQ;
+
+    if (answers[i] === null) {
+      totalMarks += sec.skip;
+      sm.marks += sec.skip;
+      sm.skipped++;
+      totalSkipped++;
+    } else if (answers[i] === q.correct) {
+      totalMarks += sec.correct;
+      sm.marks += sec.correct;
+      sm.correct++;
+      totalCorrect++;
+    } else {
+      totalMarks += sec.wrong;
+      sm.marks += sec.wrong;
+      sm.wrong++;
+      totalWrong++;
+    }
+  });
+
+  const maxPossible = QUESTIONS.reduce((acc, _, i) => acc + getSectionForQ(i).correct, 0);
+  const pct = Math.round((Math.max(0, totalMarks) / maxPossible) * 100);
+
+  document.getElementById('res-total').textContent = totalMarks % 1 === 0 ? totalMarks : totalMarks.toFixed(2);
+  document.getElementById('res-max').textContent = maxPossible;
+  document.getElementById('res-pct').textContent = pct + '%';
+  document.getElementById('res-correct').textContent = totalCorrect;
+  document.getElementById('res-wrong').textContent = totalWrong;
+  document.getElementById('res-skipped').textContent = totalSkipped;
+  document.getElementById('res-time').textContent = `${h>0?h+'h ':''}${m}m ${sc}s`;
+  document.getElementById('res-correct-val').style.color = 'var(--green)';
+  document.getElementById('res-wrong-val').style.color = 'var(--red)';
+  document.getElementById('res-skipped-val').style.color = 'var(--gray)';
+
+  // Section breakdown
+  const tbody = document.getElementById('breakdown-body');
+  tbody.innerHTML = '';
+  let totC=0,totW=0,totSk=0,totM=0,totMx=0;
+  SECTIONS.forEach((s, i) => {
+    const sm = sectionMarks[i];
+    totC+=sm.correct;totW+=sm.wrong;totSk+=sm.skipped;totM+=sm.marks;totMx+=sm.maxMarks;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${s.name}</td><td>Q${s.from}–Q${s.to}</td>
+      <td style="color:var(--green);font-weight:600">${sm.correct}</td>
+      <td style="color:var(--red);font-weight:600">${sm.wrong}</td>
+      <td style="color:var(--gray)">${sm.skipped}</td>
+      <td style="font-weight:600">${sm.marks % 1===0?sm.marks:sm.marks.toFixed(2)}</td>
+      <td style="color:var(--muted)">${sm.maxMarks}</td>`;
+    tbody.appendChild(tr);
+  });
+  const tfoot = document.createElement('tr');
+  tfoot.innerHTML = `<td colspan="2">Total</td>
+    <td style="color:var(--green)">${totC}</td><td style="color:var(--red)">${totW}</td>
+    <td style="color:var(--gray)">${totSk}</td>
+    <td>${totM%1===0?totM:totM.toFixed(2)}</td><td>${totMx}</td>`;
+  tbody.appendChild(tfoot);
+
+  // Q-by-Q review
+  const qaBody = document.getElementById('qa-body');
+  qaBody.innerHTML = '';
+  QUESTIONS.forEach((q, i) => {
+    const sec = getSectionForQ(i);
+    let status, marks, statusClass;
+    if (answers[i] === null) { status='Skipped'; marks=sec.skip; statusClass='skipped'; }
+    else if (answers[i] === q.correct) { status='Correct'; marks='+'+sec.correct; statusClass='correct'; }
+    else { status='Wrong'; marks=sec.wrong; statusClass='wrong'; }
+    const div = document.createElement('div');
+    div.className = 'qa-item';
+    div.innerHTML = `
+      <div class="qa-item-header">
+        <span style="font-size:13px;font-weight:600;color:var(--muted)">Q${i+1}</span>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="qa-status-badge ${statusClass}">${status}</span>
+          <span class="qa-marks" style="color:${statusClass==='correct'?'var(--green)':statusClass==='wrong'?'var(--red)':'var(--gray)'}">${marks}</span>
+        </div>
+      </div>
+      <div class="qa-question">${q.question.length > 120 ? q.question.substring(0,120)+'…' : q.question}</div>
+      <div class="qa-ans">
+        Your answer: <strong style="color:${statusClass==='correct'?'var(--green)':statusClass==='wrong'?'var(--red)':'var(--gray)'}">
+          ${answers[i] !== null ? q.options[answers[i]] : '—'}
+        </strong>
+        ${answers[i] !== null && answers[i] !== q.correct ? `<br>Correct: <strong style="color:var(--green)">${q.options[q.correct]}</strong>` : ''}
+      </div>`;
+    qaBody.appendChild(div);
+  });
+}
+
+function toggleQAReview() {
+  const body = document.getElementById('qa-body');
+  const arrow = document.getElementById('qa-arrow');
+  body.style.display = body.style.display === 'none' ? 'block' : 'none';
+  arrow.textContent = body.style.display === 'none' ? '▼' : '▲';
+}
+
+function retryTest() {
+  currentQ = 0;
+  answers = new Array(QUESTIONS.length).fill(null);
+  statuses = new Array(QUESTIONS.length).fill('not-visited');
+  activeSidebarSection = 0;
+  resultScreen.style.display = 'none';
+  welcomeScreen.style.display = 'flex';
+}
+</script>
+
+<!-- ============================================================ WELCOME SCREEN -->
+<div id="welcome-screen" style="display:flex">
+  <div class="welcome-card">
+    <div class="welcome-badge">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+      MCQ Test Engine
+    </div>
+    <h1 class="welcome-title">Ready to Begin Your Test?</h1>
+    <p class="welcome-sub">Read all instructions carefully before starting. Once begun, the timer cannot be paused.</p>
+    <div class="info-grid">
+      <div class="info-box">
+        <div class="label">Total Questions</div>
+        <div class="value" id="wi-total"></div>
+      </div>
+      <div class="info-box">
+        <div class="label">Total Sections</div>
+        <div class="value" id="wi-sections"></div>
+      </div>
+      <div class="info-box">
+        <div class="label">Max Marks</div>
+        <div class="value" id="wi-marks"></div>
+      </div>
+      <div class="info-box">
+        <div class="label">Neg. Marking</div>
+        <div class="value" style="font-size:15px;padding-top:4px" id="wi-neg"></div>
+      </div>
+    </div>
+    <table class="scheme-table">
+      <thead>
+        <tr><th>Section</th><th>Total Qs</th><th>Correct</th><th>Wrong</th><th>Max</th></tr>
+      </thead>
+      <tbody id="scheme-body"></tbody>
+    </table>
+    <button class="start-btn" onclick="startTest()">Start Test →</button>
+  </div>
+</div>
+
+<script>
+// Populate welcome screen
+document.getElementById('wi-total').textContent = QUESTIONS.length;
+document.getElementById('wi-sections').textContent = SECTIONS.length;
+const totalMax = QUESTIONS.reduce((a,_,i) => a + getSectionForQ(i).correct, 0);
+document.getElementById('wi-marks').textContent = totalMax;
+document.getElementById('wi-neg').textContent = 'Yes';
+const sb = document.getElementById('scheme-body');
+let totalRows = 0;
+SECTIONS.forEach(s => {
+  const cnt = s.to - s.from + 1;
+  totalRows += cnt;
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${s.name}</td><td>${cnt}</td><td style="color:var(--green);font-weight:600">+${s.correct}</td><td style="color:var(--red);font-weight:600">${s.wrong}</td><td style="font-weight:600">${cnt * s.correct}</td>`;
+  sb.appendChild(tr);
+});
+const tr = document.createElement('tr');
+tr.innerHTML = `<td>Total</td><td>${totalRows}</td><td>—</td><td>—</td><td style="font-weight:700">${totalMax}</td>`;
+sb.appendChild(tr);
+</script>
+
+<!-- ============================================================ TEST SCREEN -->
+<div id="test-screen" style="flex-direction:column">
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <div class="section-pill">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <span id="section-label">Section A</span>
+        <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <div class="timer-box">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        <span id="timer">00:00:00</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <button class="submit-top-btn" onclick="openSubmitModal()">Submit</button>
+      <button class="grid-toggle-btn" onclick="toggleSidebar()" title="Question Palette">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="test-body">
+    <!-- Question Panel -->
+    <div class="question-panel">
+      <div class="question-card">
+        <!-- Q Header -->
+        <div class="q-header">
+          <div class="q-meta">
+            <div class="q-num-badge" id="q-num">1</div>
+            <span class="q-label" id="q-label">Q. 1/10</span>
+            <span class="marks-badge marks-pos" id="q-marks-pos">+1</span>
+            <span class="marks-badge marks-neg" id="q-marks-neg">-0.33</span>
+            <span class="type-badge">MCQ</span>
+          </div>
+          <div class="q-nav-arrows">
+            <button class="nav-arr" id="prev-btn" onclick="goToQuestion(currentQ-1)">◀</button>
+            <button class="nav-arr" id="next-btn" onclick="goToQuestion(Math.min(currentQ+1,QUESTIONS.length-1))">▶</button>
+          </div>
+        </div>
+        <!-- Q Body -->
+        <div class="q-body">
+          <div class="q-text" id="q-text"></div>
+          <div class="options-list" id="options-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <div class="exam-status-header">
+          <span class="exam-status-title">Exam Status</span>
+          <span class="total-qs-badge">(Total Questions: <span id="total-q-label"></span>)</span>
+        </div>
+        <div class="stats-row">
+          <div class="stat-item">
+            <span class="stat-num answered" id="stat-answered">00</span>
+            <span class="stat-label">Answered</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num not-answered" id="stat-not-answered">00</span>
+            <span class="stat-label">Not Answered</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num marked" id="stat-marked">00</span>
+            <span class="stat-label">Marked</span>
+          </div>
+          <div class="stat-item">
+            <div class="stat-num mark-save" id="stat-mark-save">00</div>
+            <span class="stat-label">Mark &amp; Save</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num not-visited" id="stat-not-visited">00</span>
+            <span class="stat-label">Not Visited</span>
+          </div>
+        </div>
+
+        <div class="section-tabs" id="section-tabs"></div>
+
+        <div class="sec-info">
+          <div class="sec-info-header">
+            <span class="sec-info-name" id="sec-name-label">SECTION A</span>
+            <span class="sec-info-meta" id="sec-max-label">Max Attempt: 5</span>
+          </div>
+          <span class="sec-info-meta" id="sec-total-label">Total Questions: 5</span>
+          <div class="sec-stats-row" style="margin-top:8px">
+            <div class="sec-stat"><div class="num answered" id="sec-stat-answered">00</div><div class="lbl">Ans</div></div>
+            <div class="sec-stat"><div class="num not-answered" id="sec-stat-not-answered">00</div><div class="lbl">Not Ans</div></div>
+            <div class="sec-stat"><div class="num marked" id="sec-stat-marked">00</div><div class="lbl">Marked</div></div>
+            <div class="sec-stat"><div class="num" style="color:var(--purple)" id="sec-stat-ms">00</div><div class="lbl">Mk&amp;Save</div></div>
+            <div class="sec-stat"><div class="num not-visited" id="sec-stat-nv">00</div><div class="lbl">Not Vis</div></div>
+          </div>
+        </div>
+
+        <div class="palette-grid" id="palette-grid"></div>
+
+        <div class="notes-section">
+          <div class="notes-header">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            Notes
+          </div>
+        </div>
+
+        <div class="legend-section">
+          <div class="legend-title">Legend</div>
+          <div class="legend-grid">
+            <div class="legend-item"><div class="legend-dot answered">02</div><div class="legend-lbl">Answered</div></div>
+            <div class="legend-item"><div class="legend-dot not-answered">03</div><div class="legend-lbl">Not Answered</div></div>
+            <div class="legend-item"><div class="legend-dot marked">01</div><div class="legend-lbl">Marked</div></div>
+            <div class="legend-item"><div class="legend-dot mark-save">00</div><div class="legend-lbl">Marked &amp; Answered</div></div>
+            <div class="legend-item"><div class="legend-dot not-visited">24</div><div class="legend-lbl">Not Visited</div></div>
+          </div>
+        </div>
+
+        <button class="review-submit-btn" onclick="openSubmitModal()">Review &amp; Submit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action Bar -->
+  <div class="action-bar">
+    <button class="action-btn mark-save-btn" onclick="markAndSave()">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color:var(--purple)"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+      <span>Mark &amp; Save</span>
+    </button>
+    <button class="action-btn review-btn" onclick="markForReview()">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color:var(--amber)"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+      <span>Mark for Review</span>
+    </button>
+    <button class="action-btn clear-btn" onclick="clearResponse()">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color:var(--red)"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+      <span>Clear Response</span>
+    </button>
+    <button class="action-btn next-btn" onclick="saveAndNext()">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color:var(--accent)"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      <span>Save &amp; Next</span>
+    </button>
+    <button class="submit-bar-btn" onclick="openSubmitModal()">Review &amp; Submit</button>
+  </div>
+</div>
+
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+<script>
+document.getElementById('total-q-label').textContent = QUESTIONS.length;
+</script>
+
+<!-- ============================================================ SUBMIT MODAL -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-title">Submit Test?</div>
+    <div class="modal-sub">Once submitted, you cannot change your answers. Make sure you have reviewed all questions.</div>
+    <div class="modal-stats">
+      <div class="modal-stat"><div class="v" style="color:var(--green)" id="modal-answered">0</div><div class="l">Answered</div></div>
+      <div class="modal-stat"><div class="v" style="color:var(--red)" id="modal-unanswered">0</div><div class="l">Unanswered</div></div>
+      <div class="modal-stat"><div class="v" style="color:var(--purple)" id="modal-marked">0</div><div class="l">Marked</div></div>
+    </div>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeModal()">Cancel</button>
+      <button class="modal-confirm" onclick="submitTest()">Submit Test</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ RESULT SCREEN -->
+<div id="result-screen">
+  <div class="result-inner">
+    <div class="result-header">
+      <h1 class="result-title">Test Completed</h1>
+      <p class="result-sub">Time taken: <span id="res-time">—</span></p>
+    </div>
+
+    <div class="score-hero">
+      <div style="font-size:14px;opacity:0.8;margin-bottom:8px;font-weight:500">Your Total Score</div>
+      <div class="score-val"><span id="res-total">0</span></div>
+      <div class="score-out">out of <span id="res-max">0</span> &nbsp;|&nbsp; <span id="res-pct">0%</span></div>
+    </div>
+
+    <div class="result-stats">
+      <div class="res-stat-card">
+        <div class="val" id="res-correct-val" style="color:var(--green)"><span id="res-correct">0</span></div>
+        <div class="lbl">Correct</div>
+      </div>
+      <div class="res-stat-card">
+        <div class="val" id="res-wrong-val" style="color:var(--red)"><span id="res-wrong">0</span></div>
+        <div class="lbl">Wrong</div>
+      </div>
+      <div class="res-stat-card">
+        <div class="val" id="res-skipped-val" style="color:var(--gray)"><span id="res-skipped">0</span></div>
+        <div class="lbl">Skipped</div>
+      </div>
+      <div class="res-stat-card">
+        <div class="val" style="color:var(--accent);font-size:16px;padding-top:4px"><span id="res-time2"></span></div>
+        <div class="lbl">Time Taken</div>
+      </div>
+    </div>
+
+    <div class="section-breakdown">
+      <div class="breakdown-header">Section-wise Breakdown</div>
+      <table class="breakdown-table">
+        <thead><tr><th>Section</th><th>Range</th><th>Correct</th><th>Wrong</th><th>Skipped</th><th>Marks</th><th>Max</th></tr></thead>
+        <tbody id="breakdown-body"></tbody>
+      </table>
+    </div>
+
+    <div class="qa-review">
+      <div class="qa-review-header" onclick="toggleQAReview()">
+        <span>Question-wise Review</span>
+        <span id="qa-arrow">▼</span>
+      </div>
+      <div class="qa-review-body" id="qa-body" style="display:none"></div>
+    </div>
+
+    <button class="retry-btn" onclick="retryTest()">← Back to Start</button>
+  </div>
+</div>
+
+<script>
+// sync result time
+const origShowResult = showResult;
+showResult = function() {
+  origShowResult();
+  document.getElementById('res-time2').textContent = document.getElementById('res-time').textContent;
+}
+</script>
+</body>
+</html>
